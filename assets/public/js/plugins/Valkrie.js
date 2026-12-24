@@ -69,6 +69,17 @@
         panel.style.top = Math.max(8, Math.round((viewportHeight - panel.offsetHeight) / 2)) + "px";
     }
 
+    function addVariable(variableId, amount) {
+        if (!window.$gameVariables) {
+            return;
+        }
+        var currentValue = Number($gameVariables.value(variableId));
+        var nextValue = currentValue + amount;
+        if (isFinite(currentValue) && isFinite(nextValue)) {
+            $gameVariables.setValue(variableId, nextValue);
+        }
+    }
+
     function makeButton(label, onClick) {
         var element = document.createElement("button");
         element.type = "button";
@@ -77,15 +88,16 @@
         element.style.boxSizing = "border-box";
         element.style.display = "block";
         element.style.width = "100%";
-        element.style.minHeight = "42px";
-        element.style.margin = "0 0 8px 0";
-        element.style.padding = "8px 10px";
-        element.style.border = "2px solid #b8b8b8";
-        element.style.borderRadius = "5px";
-        element.style.background = "#171717";
-        element.style.color = "#fff";
-        element.style.font = "bold 16px Arial, sans-serif";
-        element.style.textAlign = "center";
+        element.style.minHeight = "54px";
+        element.style.margin = "0 0 10px 0";
+        element.style.padding = "12px 16px";
+        element.style.border = "1px solid rgba(225, 242, 255, 0.28)";
+        element.style.borderRadius = "14px";
+        element.style.background = "rgba(235, 246, 255, 0.10)";
+        element.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 5px 14px rgba(0, 0, 0, 0.16)";
+        element.style.color = "#f4f8ff";
+        element.style.font = "bold 17px Arial, sans-serif";
+        element.style.textAlign = "left";
         element.style.cursor = "pointer";
         element.style.touchAction = "manipulation";
         return element;
@@ -122,18 +134,19 @@
             setVisible(true);
         });
         button.style.position = "fixed";
-        button.style.left = "calc(7.6vw - 22px)";
-        button.style.top = "calc(50vh - 22px)";
+        button.style.left = "calc(7.6vw + 28px)";
+        button.style.top = "calc(50vh - 28px)";
         button.style.zIndex = "2147483000";
         button.style.boxSizing = "border-box";
         button.style.width = "56px";
         button.style.height = "56px";
         button.style.padding = "0";
-        button.style.border = "2px solid #b8b8b8";
-        button.style.borderRadius = "5px";
-        button.style.background = "#171717";
-        button.style.color = "#fff";
-        button.style.font = "bold 20px Arial, sans-serif";
+        button.style.border = "1px solid rgba(225, 242, 255, 0.48)";
+        button.style.borderRadius = "15px";
+        button.style.background = "rgba(19, 29, 48, 0.88)";
+        button.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.28)";
+        button.style.color = "#c9efff";
+        button.style.font = "bold 24px Arial, sans-serif";
         button.style.textAlign = "center";
         button.style.cursor = "pointer";
         button.style.touchAction = "manipulation";
@@ -147,51 +160,42 @@
         panel.style.top = "8px";
         panel.style.zIndex = "2147482999";
         panel.style.boxSizing = "border-box";
-        panel.style.width = "340px";
-        panel.style.maxWidth = "calc(100vw - 16px)";
-        panel.style.padding = "16px";
-        panel.style.border = "2px solid #b8b8b8";
-        panel.style.borderRadius = "6px";
-        panel.style.background = "rgba(20, 20, 20, 0.97)";
-        panel.style.color = "#fff";
+        panel.style.width = "360px";
+        panel.style.maxWidth = "calc(100vw - 24px)";
+        panel.style.padding = "18px";
+        panel.style.border = "1px solid rgba(224, 242, 255, 0.32)";
+        panel.style.borderRadius = "20px";
+        panel.style.background = "linear-gradient(145deg, rgba(39, 54, 78, 0.80), rgba(13, 20, 35, 0.73))";
+        panel.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 22px 58px rgba(0, 0, 0, 0.46)";
+        panel.style.color = "#f4f8ff";
         panel.style.font = "16px Arial, sans-serif";
         panel.style.display = "none";
 
         var title = document.createElement("div");
         title.textContent = "Valkrie";
-        title.style.margin = "0 0 10px 0";
-        title.style.font = "bold 22px Arial, sans-serif";
+        title.style.margin = "0 0 4px 0";
+        title.style.font = "bold 24px Arial, sans-serif";
         title.style.textAlign = "center";
+        title.style.letterSpacing = "0.5px";
         panel.appendChild(title);
 
-        panel.appendChild(makeButton("+10 Uang", function() {
-            if (!window.$gameVariables) {
-                return;
-            }
-            var money = Number($gameVariables.value(1));
-            var increasedMoney = money + 10;
-            if (isFinite(money) && isFinite(increasedMoney)) {
-                $gameVariables.setValue(1, increasedMoney);
-            }
+        var subtitle = document.createElement("div");
+        subtitle.textContent = "PANEL MOD";
+        subtitle.style.margin = "0 0 16px 0";
+        subtitle.style.color = "#9eddf4";
+        subtitle.style.font = "bold 11px Arial, sans-serif";
+        subtitle.style.letterSpacing = "2px";
+        subtitle.style.textAlign = "center";
+        panel.appendChild(subtitle);
+
+        panel.appendChild(makeButton("+1000 Uang", function() {
+            addVariable(1, 1000);
         }));
-        panel.appendChild(makeButton("+10 Stamina", function() {
-            if (!window.$gameVariables) {
-                return;
-            }
-            var stamina = Number($gameVariables.value(3));
-            var increasedStamina = stamina + 10;
-            if (isFinite(stamina) && isFinite(increasedStamina)) {
-                $gameVariables.setValue(3, increasedStamina);
-            }
+        panel.appendChild(makeButton("+100 Stamina", function() {
+            addVariable(3, 100);
         }));
-        panel.appendChild(makeButton("+10 Poin Hidup", function() {
-            if (!window.$gameVariables) {
-                return;
-            }
-            var life = Number($gameVariables.value(7));
-            if (isFinite(life)) {
-                $gameVariables.setValue(7, life + 10);
-            }
+        panel.appendChild(makeButton("+100 Poin Hidup", function() {
+            addVariable(7, 100);
         }));
         panel.appendChild(makeButton("Tutup", function() {
             menuOpen = false;
