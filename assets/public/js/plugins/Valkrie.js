@@ -3,7 +3,7 @@
  * @author Valkrie
  *
  * Adds 10 gold, stamina (capped at the game's configured maximum), or life
- * points. The menu is visible on the map when the scene opens.
+ * points. The box button is visible on the map; the menu opens on selection.
  */
 (function() {
     "use strict";
@@ -60,17 +60,19 @@
         this._valkrieMenu = new Window_ValkrieMenu(menuX, 12 + this._valkrieButton.height);
 
         this._valkrieButton.setHandler("open", this.openValkrieMenu.bind(this));
-        this._valkrieButton.deactivate();
+        this._valkrieButton.activate();
         this._valkrieMenu.setHandler("gold", this.addValkrieGold.bind(this));
         this._valkrieMenu.setHandler("stamina", this.addValkrieStamina.bind(this));
         this._valkrieMenu.setHandler("life", this.addValkrieLife.bind(this));
         this._valkrieMenu.setHandler("close", this.closeValkrieMenu.bind(this));
         this._valkrieMenu.setHandler("cancel", this.closeValkrieMenu.bind(this));
+        this._valkrieMenuOpen = false;
+        this._valkrieHiddenForMessage = false;
 
         this.addWindow(this._valkrieButton);
         this.addWindow(this._valkrieMenu);
-        this._valkrieMenuOpen = true;
-        this._valkrieHiddenForMessage = false;
+        this._valkrieMenu.hide();
+        this._valkrieMenu.deactivate();
     };
 
     Scene_Map.prototype.openValkrieMenu = function() {
