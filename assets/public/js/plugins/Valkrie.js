@@ -21,6 +21,8 @@
     var minimized = false;
     var activePage = "Beranda";
     var hiddenForMessage = false;
+    var panelWidth = 820;
+    var panelHeight = 620;
     var settingsKey = "lustmod.panel.settings.v1";
     var defaults = { accent: "#F44CA0", scale: 1, transparency: 0.92, customColor: "#23202A", language: "id" };
     var settings = loadSettings();
@@ -79,11 +81,17 @@
 
     function bindPress(element, action) {
         var lastPointerAt = 0;
+        var lastTouchAt = 0;
         var lastActivationAt = 0;
 
         function activate(event, source) {
             var now = Date.now();
             if (source === "touch" && now - lastPointerAt < 500) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            if (source === "pointer" && now - lastTouchAt < 500) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -94,6 +102,7 @@
                 return;
             }
             if (source === "pointer") lastPointerAt = now;
+            if (source === "touch") lastTouchAt = now;
             lastActivationAt = now;
             stopEvent(event);
             action();
@@ -169,6 +178,12 @@
     function centerPanel(panel) {
         var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
         var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+        var maxWidth = Math.max(1, (viewportWidth - 16) / settings.scale);
+        var maxHeight = Math.max(1, (viewportHeight - 16) / settings.scale);
+        panel.style.maxWidth = maxWidth + "px";
+        panel.style.maxHeight = maxHeight + "px";
+        panel.style.width = Math.min(panelWidth, maxWidth) + "px";
+        panel.style.height = Math.min(panelHeight, maxHeight) + "px";
         panel.style.left = Math.max(8, Math.round((viewportWidth - panel.offsetWidth * settings.scale) / 2)) + "px";
         panel.style.top = Math.max(8, Math.round((viewportHeight - panel.offsetHeight * settings.scale) / 2)) + "px";
     }
@@ -364,6 +379,8 @@
                 var maxHeight = Math.max(1, (view.height - (parseFloat(panel.style.top) || 0)) / settings.scale);
                 panel.style.width = Math.max(Math.min(560, maxWidth), Math.min(maxWidth, gesture.width + dx)) + "px";
                 panel.style.height = Math.max(Math.min(420, maxHeight), Math.min(maxHeight, gesture.height + dy)) + "px";
+                panelWidth = parseFloat(panel.style.width);
+                panelHeight = parseFloat(panel.style.height);
             }
             if (event.preventDefault) event.preventDefault();
         }
