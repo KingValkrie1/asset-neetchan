@@ -21,6 +21,56 @@
     var minimized = false;
     var activePage = "Beranda";
     var hiddenForMessage = false;
+    var settingsKey = "lustmod.panel.settings.v1";
+    var defaults = { accent: "#F44CA0", scale: 1, transparency: 0.92, customColor: "#23202A", language: "id" };
+    var settings = loadSettings();
+
+    var strings = {
+        id: { Beranda:"Beranda", Main:"Main", Pengaturan:"Pengaturan", Tentang:"Tentang", welcome:"Selamat datang di LUST MOD.", status:"Status LUST MOD", active:"● Aktif", website:"Website", developing:"Sedang dalam Pengembangan.", money:"Uang", stamina:"Stamina", life:"Poin Kehidupan", add:"TAMBAHKAN", initial:"Nilai awal: +1000 Uang, +100 Stamina, +100 Poin Kehidupan.", accent:"Accent Color", scale:"UI Scale", transparency:"Menu Transparency", custom:"Custom UI Color", save:"Simpan Pengaturan", reset:"Reset ke Default", language:"Bahasa", saved:"Pengaturan tersimpan.", resetDone:"Pengaturan kembali ke default.", name:"Nama: LUST MOD", developer:"Developer", version:"Versi", player:"Pemain lokal", about:"Tentang LUST MOD.", savedUnavailable:"Penyimpanan tidak tersedia." },
+        en: { Beranda:"Home", Main:"Main", Pengaturan:"Settings", Tentang:"About", welcome:"Welcome to LUST MOD.", status:"LUST MOD status", active:"● Active", website:"Website", developing:"Under development.", money:"Money", stamina:"Stamina", life:"Life Points", add:"APPLY", initial:"Starting values: +1000 Money, +100 Stamina, +100 Life Points.", accent:"Accent Color", scale:"UI Scale", transparency:"Menu Transparency", custom:"Custom UI Color", save:"Save Settings", reset:"Reset to Default", language:"Language", saved:"Settings saved.", resetDone:"Settings reset to default.", name:"Name: LUST MOD", developer:"Developer", version:"Version", player:"Local player", about:"About LUST MOD.", savedUnavailable:"Storage is unavailable." }
+    };
+
+    function tr(key) { return strings[settings.language][key] || key; }
+
+    function validColor(value) { return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value); }
+
+    function loadSettings() {
+        var result = { accent: defaults.accent, scale: defaults.scale, transparency: defaults.transparency, customColor: defaults.customColor, language: defaults.language };
+        try {
+            var raw = window.localStorage.getItem("lustmod.panel.settings.v1");
+            if (!raw) return result;
+            var saved = JSON.parse(raw);
+            if (!saved || typeof saved !== "object") return result;
+            if (validColor(saved.accent)) result.accent = saved.accent;
+            if (typeof saved.scale === "number" && isFinite(saved.scale) && saved.scale >= 0.8 && saved.scale <= 1.3) result.scale = saved.scale;
+            if (typeof saved.transparency === "number" && isFinite(saved.transparency) && saved.transparency >= 0.5 && saved.transparency <= 1) result.transparency = saved.transparency;
+            if (validColor(saved.customColor)) result.customColor = saved.customColor;
+            if (saved.language === "id" || saved.language === "en") result.language = saved.language;
+        } catch (error) { return result; }
+        return result;
+    }
+
+    function saveSettings() {
+        try { window.localStorage.setItem(settingsKey, JSON.stringify(settings)); return true; }
+        catch (error) { return false; }
+    }
+
+    function colorWithAlpha(hex, alpha) {
+        var value = parseInt(hex.slice(1), 16);
+        return "rgba(" + ((value >> 16) & 255) + "," + ((value >> 8) & 255) + "," + (value & 255) + "," + alpha + ")";
+    }
+
+    function applyAppearance() {
+        var panel = document.getElementById(panelId);
+        if (!panel) return;
+        panel.style.zoom = String(settings.scale);
+        panel.style.background = colorWithAlpha(settings.customColor, settings.transparency);
+        centerPanel(panel);
+        var css = document.getElementById("valkrie-mod-accent-style");
+        if (!css) { css = make("style"); css.id = "valkrie-mod-accent-style"; document.head.appendChild(css); }
+        var accent = settings.accent;
+        css.textContent = "#" + panelId + " .lg-nav-item[aria-selected=true],#" + panelId + " .lg-apply,#" + panelId + " .lg-link{border-color:" + accent + ";}#" + panelId + " .lg-nav-item[aria-selected=true],#" + panelId + " .lg-apply{background:" + accent + ";}#" + panelId + " .lg-nav-icon,#" + panelId + " .lg-status-badge{color:" + accent + ";}";
+    }
 
     function stopEvent(event) {
         event.preventDefault();
@@ -78,7 +128,7 @@
         var style = make("style");
         style.id = styleId;
         style.textContent = [
-            "#" + buttonId + "{position:fixed;left:5.1vw;top:calc(50% - 28px);z-index:2147483000;box-sizing:border-box;width:56px;height:56px;padding:0;border:1px solid rgba(255,220,220,.72);border-radius:16px;background:linear-gradient(145deg,rgba(255,68,68,.98),rgba(161,18,30,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 24px rgba(25,8,22,.48);color:#fff;font:700 24px Arial,sans-serif;cursor:pointer;touch-action:manipulation}",
+            "#" + buttonId + "{position:fixed;left:calc(7.6vw - 32px);top:calc(50% - 32px);z-index:2147483000;box-sizing:border-box;width:64px;height:64px;padding:0;border:1px solid rgba(255,220,220,.9);border-radius:16px;background:linear-gradient(145deg,#ff4444,#a1121e);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 24px rgba(25,8,22,.48);color:#fff;font:700 24px Arial,sans-serif;cursor:pointer;touch-action:manipulation}",
             "#" + panelId + "{position:fixed;left:8px;top:8px;z-index:2147482999;box-sizing:border-box;width:820px;height:620px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;border:1px solid rgba(255,226,241,.4);border-radius:22px;background:linear-gradient(145deg,rgba(35,32,42,.97),rgba(18,17,24,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 22px 58px rgba(0,0,0,.5);color:#fff;font:14px Arial,sans-serif}",
             "#" + panelId + " *{box-sizing:border-box}",
             "#" + panelId + " .lg-header{height:64px;display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.12)}",
@@ -95,10 +145,6 @@
             "#" + panelId + " .lg-nav-item{display:flex;align-items:center;gap:11px;min-height:42px;padding:0 11px;border:1px solid transparent;border-radius:11px;background:transparent;color:#ded8e1;text-align:left;font:600 13px Arial,sans-serif;cursor:pointer;touch-action:manipulation}",
             "#" + panelId + " .lg-nav-item[aria-selected=true]{border-color:rgba(244,76,160,.25);background:linear-gradient(90deg,rgba(244,76,160,.24),rgba(244,76,160,.08));color:#fff}",
             "#" + panelId + " .lg-nav-icon{width:21px;color:#f3a8d0;text-align:center;font-size:17px}",
-            "#" + panelId + " .lg-profile{display:flex;align-items:center;gap:10px;margin-top:auto;padding:12px 8px 4px;border-top:1px solid rgba(255,255,255,.1)}",
-            "#" + panelId + " .lg-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(255,183,218,.48);border-radius:50%;background:rgba(244,76,160,.16);color:#fff;font-weight:700}",
-            "#" + panelId + " .lg-profile-name{overflow:hidden;color:#fff;font-weight:700;text-overflow:ellipsis;white-space:nowrap}",
-            "#" + panelId + " .lg-profile-state{margin-top:3px;color:#aaa2ad;font-size:11px}",
             "#" + panelId + " .lg-main{position:relative;flex:1;min-width:0;min-height:0;padding:22px 24px 24px;overflow:hidden}",
             "#" + panelId + " .lg-content{width:100%;height:100%;overflow:auto;padding:0 10px 18px 0;overscroll-behavior:contain}",
             "#" + panelId + " .lg-title{margin:0 0 5px;font-size:22px;font-weight:700}",
@@ -112,9 +158,10 @@
             "#" + panelId + " .lg-input::placeholder{color:#cfc1cb}",
             "#" + panelId + " .lg-apply{width:100%;min-height:44px;margin-top:8px;border:1px solid rgba(255,191,221,.5);border-radius:12px;background:linear-gradient(145deg,rgba(244,76,160,.9),rgba(172,45,116,.94));color:#fff;font-weight:700;cursor:pointer;touch-action:manipulation}",
             "#" + panelId + " .lg-status{min-height:20px;margin:8px 0 0;color:#ffd3e9;font-size:12px;line-height:1.4}",
+            "#" + panelId + " .lg-resize{position:absolute;right:5px;bottom:4px;z-index:4;width:34px;height:34px;border:1px solid rgba(255,183,218,.5);border-radius:10px;background:rgba(244,76,160,.85);color:#fff;font-size:20px;line-height:1;cursor:nwse-resize;touch-action:none}",
             "#" + panelId + ".lg-minimized .lg-layout{display:none}",
             "@media(max-width:620px){#" + panelId + " .lg-sidebar{flex-basis:154px;padding-left:7px;padding-right:7px}#" + panelId + " .lg-main{padding:18px 14px}#" + panelId + " .lg-nav-item{gap:7px;padding-left:8px;font-size:12px}}",
-            "@media(max-width:420px){#" + panelId + "{border-radius:17px}#" + panelId + " .lg-sidebar{flex-basis:116px;padding:10px 5px}#" + panelId + " .lg-nav-item{gap:5px;padding-left:5px;font-size:10px}#" + panelId + " .lg-nav-icon{width:16px;font-size:14px}#" + panelId + " .lg-header{gap:6px;padding:8px}#" + panelId + " .lg-logo{width:58px;height:36px}#" + panelId + " .lg-brand{font-size:14px}#" + panelId + " .lg-version,#" + panelId + " .lg-status-badge{display:none}#" + panelId + " .lg-main{padding:14px 9px}}#" + buttonId + "{left:5.1vw}"
+            "@media(max-width:420px){#" + panelId + "{border-radius:17px}#" + panelId + " .lg-sidebar{flex-basis:116px;padding:10px 5px}#" + panelId + " .lg-nav-item{gap:5px;padding-left:5px;font-size:10px}#" + panelId + " .lg-nav-icon{width:16px;font-size:14px}#" + panelId + " .lg-header{gap:6px;padding:8px}#" + panelId + " .lg-logo{width:58px;height:36px}#" + panelId + " .lg-brand{font-size:14px}#" + panelId + " .lg-version,#" + panelId + " .lg-status-badge{display:none}#" + panelId + " .lg-main{padding:14px 9px}}@media(max-width:420px){#" + buttonId + "{left:0}}"
         ].join("\n");
         document.head.appendChild(style);
     }
@@ -122,8 +169,8 @@
     function centerPanel(panel) {
         var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
         var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-        panel.style.left = Math.max(8, Math.round((viewportWidth - panel.offsetWidth) / 2)) + "px";
-        panel.style.top = Math.max(8, Math.round((viewportHeight - panel.offsetHeight) / 2)) + "px";
+        panel.style.left = Math.max(8, Math.round((viewportWidth - panel.offsetWidth * settings.scale) / 2)) + "px";
+        panel.style.top = Math.max(8, Math.round((viewportHeight - panel.offsetHeight * settings.scale) / 2)) + "px";
     }
 
     function setStatus(message) {
@@ -161,19 +208,19 @@
         input.step = "1";
         input.value = String(defaultAmount);
         input.setAttribute("aria-label", "Jumlah penambahan " + name);
-        var apply = make("button", "lg-apply", "TAMBAHKAN");
+        var apply = make("button", "lg-apply", tr("add"));
         apply.type = "button";
         bindPress(apply, function() {
             var amount = Number(input.value);
             if (!isFinite(amount) || amount <= 0 || Math.floor(amount) !== amount || amount > 9007199254740991) {
-                setStatus("Masukkan angka bulat positif yang aman untuk game.");
+                setStatus(settings.language === "id" ? "Masukkan angka bulat positif yang aman untuk game." : "Enter a safe positive whole number.");
                 return;
             }
             if (!addVariable(variableId, amount)) {
-                setStatus("Nilai game belum siap atau sudah melewati batas aman angka.");
+                setStatus(settings.language === "id" ? "Nilai game belum siap atau sudah melewati batas aman angka." : "Game value is unavailable or would exceed the safe number limit.");
                 return;
             }
-            setStatus(name + " bertambah " + amount + ".");
+            setStatus(settings.language === "id" ? name + " bertambah " + amount + "." : name + " increased by " + amount + ".");
         });
         card.appendChild(label);
         card.appendChild(input);
@@ -196,16 +243,40 @@
         container.appendChild(link);
     }
 
-    function playerDisplayName() {
-        var party = window.$gameParty;
-        if (party && typeof party.leader === "function") {
-            var leader = party.leader();
-            if (leader && typeof leader.name === "function") {
-                var name = String(leader.name()).trim();
-                if (name) return name;
-            }
-        }
-        return "Player";
+    function makeSettingRow(container, title, control) {
+        var card = make("section", "lg-card");
+        card.appendChild(make("label", "lg-label", title));
+        card.appendChild(control);
+        container.appendChild(card);
+    }
+
+    function renderSettings(content) {
+        var accent = make("input", "lg-input"); accent.type = "color"; accent.value = settings.accent; accent.setAttribute("aria-label", tr("accent"));
+        accent.addEventListener("change", function() { if (!validColor(accent.value)) return; settings.accent = accent.value; applyAppearance(); saveSettings(); });
+        makeSettingRow(content, tr("accent"), accent);
+        var scale = make("input", "lg-input"); scale.type = "range"; scale.min = "0.8"; scale.max = "1.3"; scale.step = "0.05"; scale.value = String(settings.scale); scale.setAttribute("aria-label", tr("scale"));
+        scale.addEventListener("input", function() { var value = Number(scale.value); if (isFinite(value) && value >= 0.8 && value <= 1.3) { settings.scale = value; applyAppearance(); } });
+        scale.addEventListener("change", function() { saveSettings(); });
+        makeSettingRow(content, tr("scale"), scale);
+        var transparency = make("input", "lg-input"); transparency.type = "range"; transparency.min = "0.5"; transparency.max = "1"; transparency.step = "0.01"; transparency.value = String(settings.transparency); transparency.setAttribute("aria-label", tr("transparency"));
+        transparency.addEventListener("input", function() { var value = Number(transparency.value); if (isFinite(value) && value >= 0.5 && value <= 1) { settings.transparency = value; applyAppearance(); } });
+        transparency.addEventListener("change", function() { saveSettings(); });
+        makeSettingRow(content, tr("transparency"), transparency);
+        var custom = make("input", "lg-input"); custom.type = "color"; custom.value = settings.customColor; custom.setAttribute("aria-label", tr("custom"));
+        custom.addEventListener("change", function() { if (!validColor(custom.value)) return; settings.customColor = custom.value; applyAppearance(); saveSettings(); });
+        makeSettingRow(content, tr("custom"), custom);
+        var language = make("select", "lg-input");
+        var id = make("option", "", "Bahasa Indonesia"); id.value = "id"; language.appendChild(id);
+        var en = make("option", "", "English"); en.value = "en"; language.appendChild(en); language.value = settings.language; language.setAttribute("aria-label", tr("language"));
+        language.addEventListener("change", function() { settings.language = language.value === "en" ? "en" : "id"; saveSettings(); renderPage("Pengaturan"); });
+        makeSettingRow(content, tr("language"), language);
+        var actions = make("div", "lg-links");
+        var save = make("button", "lg-apply", tr("save")); save.type = "button";
+        bindPress(save, function() { setStatus(saveSettings() ? tr("saved") : tr("savedUnavailable")); });
+        var reset = make("button", "lg-apply", tr("reset")); reset.type = "button";
+        bindPress(reset, function() { settings = { accent: defaults.accent, scale: defaults.scale, transparency: defaults.transparency, customColor: defaults.customColor, language: defaults.language }; saveSettings(); applyAppearance(); renderPage("Pengaturan"); setStatus(tr("resetDone")); });
+        actions.appendChild(save); actions.appendChild(reset); content.appendChild(actions);
+        var status = make("p", "lg-status"); status.id = statusId; status.setAttribute("aria-live", "polite"); content.appendChild(status);
     }
 
     function renderPage(page) {
@@ -213,38 +284,36 @@
         var content = document.getElementById("valkrie-mod-content");
         if (!content) return;
         content.textContent = "";
-        content.appendChild(make("h2", "lg-title", page));
+        content.appendChild(make("h2", "lg-title", tr(page)));
 
         if (page === "Beranda") {
-            content.appendChild(make("p", "lg-subtitle", "Selamat datang di LUST MOD, " + playerDisplayName() + "."));
-            addInfoCard(content, "Status LUST MOD", "Aktif · v1.0.0");
+            content.appendChild(make("p", "lg-subtitle", tr("welcome")));
+            addInfoCard(content, tr("status"), "Aktif · v1.0.0");
             var links = make("div", "lg-links");
             addExternalLink(links, "Ikuti Saluran Lust", "https://whatsapp.com/channel/0029VbAHLajLo4hjs5gjC43k?utm_source=chatgpt.com");
             addExternalLink(links, "TikTok @zyronex07", "https://www.tiktok.com/@zyronex07?utm_source=chatgpt.com");
             content.appendChild(links);
-            addInfoCard(content, "Website", "Sedang dalam Pengembangan.");
-            addInfoCard(content, "Profil Player", playerDisplayName() + " · Profil lokal game");
+            addInfoCard(content, tr("website"), tr("developing"));
         } else if (page === "Main") {
-            content.appendChild(makeResourceCard("Uang", 1, 1000));
-            content.appendChild(makeResourceCard("Stamina", 3, 100));
-            content.appendChild(makeResourceCard("Poin Hidup", 7, 100));
-            var status = make("p", "lg-status", "Nilai awal: +1000 Uang, +100 Stamina, +100 Poin Hidup.");
+            content.appendChild(makeResourceCard(tr("money"), 1, 1000));
+            content.appendChild(makeResourceCard(tr("stamina"), 3, 100));
+            content.appendChild(makeResourceCard(tr("life"), 7, 100));
+            var status = make("p", "lg-status", tr("initial"));
             status.id = statusId;
             status.setAttribute("aria-live", "polite");
             content.appendChild(status);
         } else if (page === "Pengaturan") {
-            addInfoCard(content, "Accent Color", "Pink · #F44CA0");
-            addInfoCard(content, "UI Scale", "Panel menyesuaikan lebar layar dan konten dapat digulir.");
-            addInfoCard(content, "Menu Transparency", "Panel memakai latar kaca gelap agar teks tetap terbaca.");
+            renderSettings(content);
         } else {
-            addInfoCard(content, "LUST MOD", "Nama: LUST MOD");
-            addInfoCard(content, "Developer", "Lust");
-            addInfoCard(content, "Versi", "v1.0.0");
+            addInfoCard(content, tr("Tentang"), tr("name"));
+            addInfoCard(content, tr("developer"), "Lust");
+            addInfoCard(content, tr("version"), "v1.0.0");
         }
 
         var tabs = document.querySelectorAll("#" + panelId + " .lg-nav-item");
         for (var i = 0; i < tabs.length; i++) {
-            tabs[i].setAttribute("aria-selected", tabs[i].textContent === page ? "true" : "false");
+            tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-page") === page ? "true" : "false");
+            if (tabs[i].children[1]) tabs[i].children[1].textContent = tr(tabs[i].getAttribute("data-page"));
         }
     }
 
@@ -262,6 +331,62 @@
         menuOpen = false;
         setMinimized(panel, false);
         setVisible(true);
+    }
+
+    function installPanelGestures(panel, header, resizeHandle) {
+        function viewport() { return { width: window.innerWidth || document.documentElement.clientWidth, height: window.innerHeight || document.documentElement.clientHeight }; }
+        function clampPanel() {
+            var view = viewport(), width = panel.offsetWidth * settings.scale, height = panel.offsetHeight * settings.scale;
+            var left = parseFloat(panel.style.left) || 0, top = parseFloat(panel.style.top) || 0;
+            panel.style.left = Math.max(0, Math.min(left, view.width - width)) + "px";
+            panel.style.top = Math.max(0, Math.min(top, view.height - height)) + "px";
+        }
+        var gesture = null;
+        function begin(event, mode) {
+            if (mode === "drag") {
+                var target = event.target;
+                while (target && target !== header) { if (target.tagName === "BUTTON") return; target = target.parentNode || target.parent; }
+                if (target !== header) return;
+            }
+            if (event.button !== undefined && event.button !== 0) return;
+            var rect = panel.getBoundingClientRect ? panel.getBoundingClientRect() : { left: parseFloat(panel.style.left) || 0, top: parseFloat(panel.style.top) || 0 };
+            gesture = { mode: mode, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: panel.offsetWidth, height: panel.offsetHeight };
+            if (event.preventDefault) event.preventDefault();
+        }
+        function move(event) {
+            if (!gesture) return;
+            var view = viewport(), dx = (event.clientX - gesture.x) / settings.scale, dy = (event.clientY - gesture.y) / settings.scale;
+            if (gesture.mode === "drag") {
+                panel.style.left = Math.max(0, Math.min(gesture.left + dx, view.width - panel.offsetWidth * settings.scale)) + "px";
+                panel.style.top = Math.max(0, Math.min(gesture.top + dy, view.height - panel.offsetHeight * settings.scale)) + "px";
+            } else {
+                var maxWidth = Math.max(1, (view.width - (parseFloat(panel.style.left) || 0)) / settings.scale);
+                var maxHeight = Math.max(1, (view.height - (parseFloat(panel.style.top) || 0)) / settings.scale);
+                panel.style.width = Math.max(Math.min(560, maxWidth), Math.min(maxWidth, gesture.width + dx)) + "px";
+                panel.style.height = Math.max(Math.min(420, maxHeight), Math.min(maxHeight, gesture.height + dy)) + "px";
+            }
+            if (event.preventDefault) event.preventDefault();
+        }
+        function end() { gesture = null; }
+        if (window.PointerEvent) {
+            header.addEventListener("pointerdown", function(event) { begin(event, "drag"); });
+            resizeHandle.addEventListener("pointerdown", function(event) { begin(event, "resize"); });
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", end);
+            window.addEventListener("pointercancel", end);
+        } else {
+            function touchEvent(event) {
+                var point = event.touches && event.touches[0] || event.changedTouches && event.changedTouches[0];
+                if (!point) return null;
+                return { target: event.target, button: 0, clientX: point.clientX, clientY: point.clientY, preventDefault: function() { event.preventDefault(); } };
+            }
+            header.addEventListener("touchstart", function(event) { var point = touchEvent(event); if (point) begin(point, "drag"); }, { passive: false });
+            resizeHandle.addEventListener("touchstart", function(event) { var point = touchEvent(event); if (point) begin(point, "resize"); }, { passive: false });
+            window.addEventListener("touchmove", function(event) { var point = touchEvent(event); if (point) move(point); }, { passive: false });
+            window.addEventListener("touchend", end);
+            window.addEventListener("touchcancel", end);
+        }
+        window.addEventListener("resize", clampPanel);
     }
 
     function createPanel() {
@@ -306,24 +431,15 @@
         pageNames.forEach(function(page, index) {
             var tab = make("button", "lg-nav-item");
             tab.type = "button";
+            tab.setAttribute("data-page", page);
             tab.setAttribute("aria-selected", "false");
             tab.appendChild(make("span", "lg-nav-icon", pageIcons[index]));
-            tab.appendChild(make("span", "lg-nav-label", page));
+            tab.appendChild(make("span", "lg-nav-label", tr(page)));
             bindPress(tab, function() { renderPage(page); });
             nav.appendChild(tab);
         });
-        var profile = make("div", "lg-profile");
-        var name = playerDisplayName();
-        var avatar = make("div", "lg-avatar", name.charAt(0).toUpperCase());
-        avatar.setAttribute("aria-hidden", "true");
-        var profileText = make("div", "lg-profile-text");
-        profileText.appendChild(make("div", "lg-profile-name", name));
-        profileText.appendChild(make("div", "lg-profile-state", "Pemain lokal"));
-        profile.appendChild(avatar);
-        profile.appendChild(profileText);
         sidebar.appendChild(navTitle);
         sidebar.appendChild(nav);
-        sidebar.appendChild(profile);
         var main = make("div", "lg-main");
         var content = make("main", "lg-content");
         content.id = "valkrie-mod-content";
@@ -333,7 +449,13 @@
 
         panel.appendChild(header);
         panel.appendChild(layout);
+        var resizeHandle = make("button", "lg-resize", "↘");
+        resizeHandle.type = "button";
+        resizeHandle.setAttribute("aria-label", "Ubah ukuran panel");
+        panel.appendChild(resizeHandle);
         document.body.appendChild(panel);
+        installPanelGestures(panel, header, resizeHandle);
+        applyAppearance();
         renderPage(activePage);
     }
 

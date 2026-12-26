@@ -53,11 +53,11 @@
 
 **Interfaces:**
 - Consumes: existing `Scene_Map` lifecycle hooks and launcher behavior.
-- Produces: one sidebar shell with `Beranda`, `Main`, `Pengaturan`, and `Tentang` pages; shared translations and player-profile reader.
+- Produces: one sidebar shell with `Beranda`, `Main`, `Pengaturan`, and `Tentang` pages. Profile UI is deferred by the user's later clarification.
 
 - [ ] Crop the user's supplied LUST GAME MOD wordmark into a panel logo asset with a text fallback.
-- [ ] Add top bar, left sidebar, bottom player card, content region, and four navigation entries.
-- [ ] Render local party leader name when available; use neutral local profile fallback.
+- [ ] Add top bar, left sidebar, content region, and four navigation entries.
+- [ ] Keep profile name/card hidden until the user's profile feature exists.
 - [ ] Add version/status, WhatsApp, TikTok, and website-development details from the spec.
 - [ ] Add About content: LUST MOD, Lust, v1.0.0.
 - [ ] Check each tab and responsive content structure in the V8 DOM harness.

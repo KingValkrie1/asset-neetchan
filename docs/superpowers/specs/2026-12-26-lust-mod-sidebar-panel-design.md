@@ -6,9 +6,9 @@ Replace the current Valkrie panel layout with the LUST MOD Liquid Glass panel sh
 
 ## Goals
 
-- Use a pink Liquid Glass theme with a left sidebar, top title bar, scrollable content area, and player profile at the bottom of the sidebar.
+- Use a pink Liquid Glass theme with a left sidebar, top title bar, and scrollable content area. Profile UI is deferred until the user implements the game's profile feature.
 - Provide Beranda, Main, Pengaturan, and Tentang sections.
-- Show the local RPG Maker player name when available. The inspected project does not establish an online login/account service, so the panel must not invent account age, premium, or network status.
+- Do not display a fabricated account or player profile. The project does not establish an online login/account service, and the user has deferred profile UI.
 - Keep separate Apply actions for Uang (variable 1), Stamina (variable 3), and Poin Kehidupan (variable 7), including safe integer and overflow checks.
 - Show version v1.0.0, mod status, WhatsApp channel, TikTok @zyronex07, and the website development status supplied by the user.
 - Provide Accent Color, UI Scale, Menu Transparency, Custom UI Color, Save Settings, Reset to Default, and Indonesian/English language selection. Persist validated settings in local storage across panel close/open and game reload.
@@ -28,7 +28,7 @@ Replace the current Valkrie panel layout with the LUST MOD Liquid Glass panel sh
 - The existing variable mapping is present in that plugin and will be retained.
 - `Panel-Mod-Lust` contains a textual LUST MOD brand but no separate logo asset. The user's supplied splash artwork contains a LUST GAME MOD wordmark and can be cropped for the panel brand mark; it must not be presented as a separate supplied logo file.
 - The screenshot of the currently displayed splash matches `assets/public/img/system/iiomeko.png`. `assets/public/js/plugins/splash.js` names `iiomeko` as its system image, though the current `plugins.js` marks that plugin disabled. Replacing the existing asset is the smallest change that preserves the game's current image path; actual runtime ownership remains unverified.
-- RPG Maker player data is local. The panel can read the current party leader's name when available and otherwise show a neutral local profile label.
+- The user clarified during implementation that profile UI should wait until their game profile feature exists. No profile name or fallback label is shown.
 - The root `AGENTS.md` requires visible content without animation dependencies and forbids transforms, filters, `will-change`, perspective, and containment on page/layout wrappers. The overlay will use fixed positioning without those wrapper properties.
 - The actual game has not been run in this environment. Launcher alignment and WebView behavior require in-game verification.
 
@@ -39,9 +39,9 @@ Replace the current Valkrie panel layout with the LUST MOD Liquid Glass panel sh
 
 ## Design
 
-The launcher remains a fixed red square with a white V, positioned to cover all three lines in the supplied gameplay screenshot. Opening it shows a 4-section desktop-like layout: a narrow left sidebar with navigation and a bottom player card, plus a larger right content region. The top bar shows the brand, version, and minimize/close buttons. The layout collapses to a compact sidebar on narrow viewports while keeping controls reachable and content scrollable.
+The launcher remains a fixed opaque red square with a white V, positioned to cover all three lines in the supplied gameplay screenshot. Opening it shows a 4-section desktop-like layout: a narrow left sidebar with navigation and a larger right content region. The top bar shows the brand, version, and minimize/close buttons. The layout collapses to a compact sidebar on narrow viewports while keeping controls reachable and content scrollable.
 
-Beranda contains local player identity, version/status, WhatsApp and TikTok links, and the website development note. Main contains the three numeric resource cards, each with its own Apply button. Pengaturan exposes the seven requested settings. Changes apply immediately where visual and are saved by Save Settings; Reset to Default restores documented defaults. Indonesian and English translate panel-owned labels and status messages. Tentang shows LUST MOD, developer Lust, and v1.0.0.
+Beranda contains version/status, WhatsApp and TikTok links, and the website development note. Main contains the three numeric resource cards, each with its own Apply button. Pengaturan exposes the seven requested settings. Changes apply immediately where visual and are saved by Save Settings; Reset to Default restores documented defaults. Indonesian and English translate panel-owned labels and status messages. Tentang shows LUST MOD, developer Lust, and v1.0.0.
 
 Settings use a versioned local-storage key and are validated when loaded. Invalid or unavailable storage falls back to defaults. Dragging starts only from the title bar, and resizing uses a dedicated bottom-right handle. Pointer and touch input are deduplicated. Closing the panel keeps settings; minimizing preserves the panel state.
 
