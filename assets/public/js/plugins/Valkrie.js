@@ -1,19 +1,25 @@
 /*:
- * @plugindesc Valkrie square resource menu.
+ * @plugindesc Valkrie Liquid Glass resource panel for RPG Maker MV.
  * @author Valkrie
  *
- * Adds 10 gold, stamina, or life points (variable 7).
+ * Adds the original resource amounts to variables 1, 3, and 7.
  *
  * @help
- * The square control is placed over the left-middle margin of the game view.
- * It uses the RPG Maker MV map scene and requires no external plugin.
+ * Opens a Liquid Glass panel from the map scene. Resource controls add to the
+ * same game variables as the previous Valkrie panel. The game splash image is
+ * configured through the MadeWithMv plugin in plugins.js.
  */
 (function() {
     "use strict";
 
     var buttonId = "valkrie-mod-button";
     var panelId = "valkrie-mod-panel";
+    var minimizeButtonId = "valkrie-mod-minimize";
+    var styleId = "valkrie-mod-style";
+    var statusId = "valkrie-mod-status";
     var menuOpen = false;
+    var minimized = false;
+    var activePage = "Beranda";
     var hiddenForMessage = false;
 
     function stopEvent(event) {
@@ -37,9 +43,7 @@
                 event.stopPropagation();
                 return;
             }
-            if (source === "pointer") {
-                lastPointerAt = now;
-            }
+            if (source === "pointer") lastPointerAt = now;
             lastActivationAt = now;
             stopEvent(event);
             action();
@@ -62,6 +66,42 @@
         });
     }
 
+    function make(tag, className, text) {
+        var element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+    }
+
+    function installStyle() {
+        if (document.getElementById(styleId)) return;
+        var style = make("style");
+        style.id = styleId;
+        style.textContent = [
+            "#" + buttonId + "{position:fixed;left:5.1vw;top:calc(50% - 28px);z-index:2147483000;box-sizing:border-box;width:56px;height:56px;padding:0;border:1px solid rgba(255,220,220,.72);border-radius:16px;background:linear-gradient(145deg,rgba(255,68,68,.98),rgba(161,18,30,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 24px rgba(25,8,22,.48);color:#fff;font:700 24px Arial,sans-serif;cursor:pointer;touch-action:manipulation}",
+            "#" + panelId + "{position:fixed;left:8px;top:8px;z-index:2147482999;box-sizing:border-box;width:390px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;border:1px solid rgba(255,226,241,.38);border-radius:24px;background:linear-gradient(145deg,rgba(54,37,52,.96),rgba(24,21,31,.97));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 22px 58px rgba(0,0,0,.46);color:#fff;font:14px Arial,sans-serif}",
+            "#" + panelId + " *{box-sizing:border-box}",
+            "#" + panelId + " .lg-header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:rgba(255,255,255,.075);border-bottom:1px solid rgba(255,255,255,.12)}",
+            "#" + panelId + " .lg-brand{flex:1;font-size:17px;font-weight:700;letter-spacing:.5px}",
+            "#" + panelId + " .lg-icon{width:40px;height:40px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.09);color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation}",
+            "#" + panelId + " .lg-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px 10px 6px}",
+            "#" + panelId + " .lg-tab{min-height:42px;padding:7px 3px;border:1px solid transparent;border-radius:11px;background:transparent;color:#e8dce5;font-size:11px;cursor:pointer;touch-action:manipulation}",
+            "#" + panelId + " .lg-tab[aria-selected=true]{border-color:rgba(255,183,218,.42);background:rgba(244,76,160,.24);color:#fff}",
+            "#" + panelId + " .lg-content{max-height:calc(100vh - 150px);overflow:auto;padding:8px 16px 16px;overscroll-behavior:contain}",
+            "#" + panelId + " .lg-title{margin:4px 0 12px;font-size:21px;font-weight:700}",
+            "#" + panelId + " .lg-copy{margin:0 0 12px;color:#e4d8e2;line-height:1.5}",
+            "#" + panelId + " .lg-card{margin:0 0 10px;padding:12px;border:1px solid rgba(255,255,255,.17);border-radius:16px;background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}",
+            "#" + panelId + " .lg-label{display:block;margin:0 0 8px;font-weight:700}",
+            "#" + panelId + " .lg-input{width:100%;height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font:14px Arial,sans-serif}",
+            "#" + panelId + " .lg-input::placeholder{color:#cfc1cb}",
+            "#" + panelId + " .lg-apply{width:100%;min-height:44px;margin-top:8px;border:1px solid rgba(255,191,221,.5);border-radius:12px;background:linear-gradient(145deg,rgba(244,76,160,.9),rgba(172,45,116,.94));color:#fff;font-weight:700;cursor:pointer;touch-action:manipulation}",
+            "#" + panelId + " .lg-status{min-height:20px;margin:8px 0 0;color:#ffd3e9;font-size:12px;line-height:1.4}",
+            "#" + panelId + " .lg-minimized .lg-tabs,#" + panelId + " .lg-minimized .lg-content{display:none}",
+            "@media(max-width:420px){#" + panelId + "{border-radius:20px}#" + buttonId + "{left:12px;width:52px;height:52px}}"
+        ].join("\n");
+        document.head.appendChild(style);
+    }
+
     function centerPanel(panel) {
         var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
         var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
@@ -69,141 +109,188 @@
         panel.style.top = Math.max(8, Math.round((viewportHeight - panel.offsetHeight) / 2)) + "px";
     }
 
-    function addVariable(variableId, amount) {
-        if (!window.$gameVariables) {
-            return;
-        }
-        var currentValue = Number($gameVariables.value(variableId));
-        var nextValue = currentValue + amount;
-        if (isFinite(currentValue) && isFinite(nextValue)) {
-            $gameVariables.setValue(variableId, nextValue);
+    function setStatus(message) {
+        var status = document.getElementById(statusId);
+        if (status) status.textContent = message;
+    }
+
+    function setMinimized(panel, value) {
+        minimized = value;
+        panel.classList.toggle("lg-minimized", minimized);
+        var button = document.getElementById(minimizeButtonId);
+        if (button) {
+            button.textContent = minimized ? "+" : "−";
+            button.setAttribute("aria-label", minimized ? "Perluas panel" : "Minimalkan panel");
         }
     }
 
-    function makeButton(label, onClick) {
-        var element = document.createElement("button");
-        element.type = "button";
-        element.textContent = label;
-        bindPress(element, onClick);
-        element.style.boxSizing = "border-box";
-        element.style.display = "block";
-        element.style.width = "100%";
-        element.style.minHeight = "54px";
-        element.style.margin = "0 0 10px 0";
-        element.style.padding = "12px 16px";
-        element.style.border = "1px solid rgba(225, 242, 255, 0.28)";
-        element.style.borderRadius = "14px";
-        element.style.background = "rgba(235, 246, 255, 0.10)";
-        element.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 5px 14px rgba(0, 0, 0, 0.16)";
-        element.style.color = "#f4f8ff";
-        element.style.font = "bold 17px Arial, sans-serif";
-        element.style.textAlign = "left";
-        element.style.cursor = "pointer";
-        element.style.touchAction = "manipulation";
-        return element;
+    function addVariable(variableId, amount) {
+        var maxSafeInteger = 9007199254740991;
+        if (!window.$gameVariables || !isFinite(amount) || amount <= 0 || Math.floor(amount) !== amount || amount > maxSafeInteger) return false;
+        var currentValue = Number($gameVariables.value(variableId));
+        var nextValue = currentValue + amount;
+        if (!isFinite(currentValue) || Math.abs(currentValue) > maxSafeInteger || !isFinite(nextValue) || Math.abs(nextValue) > maxSafeInteger || nextValue === currentValue) return false;
+        $gameVariables.setValue(variableId, nextValue);
+        return true;
+    }
+
+    function makeResourceCard(name, variableId, defaultAmount) {
+        var card = make("section", "lg-card");
+        var label = make("label", "lg-label", name);
+        var input = make("input", "lg-input");
+        input.type = "number";
+        input.inputMode = "numeric";
+        input.min = "1";
+        input.step = "1";
+        input.value = String(defaultAmount);
+        input.setAttribute("aria-label", "Jumlah penambahan " + name);
+        var apply = make("button", "lg-apply", "TAMBAHKAN");
+        apply.type = "button";
+        bindPress(apply, function() {
+            var amount = Number(input.value);
+            if (!isFinite(amount) || amount <= 0 || Math.floor(amount) !== amount || amount > 9007199254740991) {
+                setStatus("Masukkan angka bulat positif yang aman untuk game.");
+                return;
+            }
+            if (!addVariable(variableId, amount)) {
+                setStatus("Nilai game belum siap atau sudah melewati batas aman angka.");
+                return;
+            }
+            setStatus(name + " bertambah " + amount + ".");
+        });
+        card.appendChild(label);
+        card.appendChild(input);
+        card.appendChild(apply);
+        return card;
+    }
+
+    function addInfoCard(container, title, description) {
+        var card = make("section", "lg-card");
+        card.appendChild(make("div", "lg-label", title));
+        card.appendChild(make("p", "lg-copy", description));
+        container.appendChild(card);
+    }
+
+    function renderPage(page) {
+        activePage = page;
+        var content = document.getElementById("valkrie-mod-content");
+        if (!content) return;
+        content.textContent = "";
+        content.appendChild(make("h2", "lg-title", page));
+
+        if (page === "Beranda") {
+            content.appendChild(make("p", "lg-copy", "Selamat datang di panel mod Valkrie."));
+            addInfoCard(content, "Liquid Glass", "Panel mod dengan tampilan baru untuk RPG Maker MV.");
+            addInfoCard(content, "Kontrol aktif", "Uang, Stamina, dan Poin Hidup memakai variable game yang sama seperti panel sebelumnya.");
+        } else if (page === "Main") {
+            content.appendChild(makeResourceCard("Uang", 1, 1000));
+            content.appendChild(makeResourceCard("Stamina", 3, 100));
+            content.appendChild(makeResourceCard("Poin Hidup", 7, 100));
+            var status = make("p", "lg-status", "Nilai awal: +1000 Uang, +100 Stamina, +100 Poin Hidup.");
+            status.id = statusId;
+            status.setAttribute("aria-live", "polite");
+            content.appendChild(status);
+        } else if (page === "Pengaturan") {
+            addInfoCard(content, "Accent Color", "Pink · #F44CA0");
+            addInfoCard(content, "UI Scale", "Panel menyesuaikan lebar layar dan konten dapat digulir.");
+            addInfoCard(content, "Menu Transparency", "Panel memakai latar kaca gelap agar teks tetap terbaca.");
+        } else {
+            addInfoCard(content, "VALKRIE MOD", "Panel Liquid Glass untuk Neetchan.");
+            addInfoCard(content, "Resource mapping", "Uang: variable 1 · Stamina: variable 3 · Poin Hidup: variable 7.");
+        }
+
+        var tabs = document.querySelectorAll("#" + panelId + " .lg-tab");
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].setAttribute("aria-selected", tabs[i].textContent === page ? "true" : "false");
+        }
     }
 
     function setVisible(visible) {
         var button = document.getElementById(buttonId);
         var panel = document.getElementById(panelId);
-        if (!button || !panel) {
-            return;
-        }
+        if (!button || !panel) return;
         button.style.display = visible ? "block" : "none";
         panel.style.display = visible && menuOpen ? "block" : "none";
-        if (visible && menuOpen) {
-            centerPanel(panel);
-        }
+        if (visible && menuOpen) centerPanel(panel);
         button.setAttribute("aria-expanded", visible && menuOpen ? "true" : "false");
     }
 
+    function closePanel(panel) {
+        menuOpen = false;
+        setMinimized(panel, false);
+        setVisible(true);
+    }
+
+    function createPanel() {
+        if (document.getElementById(panelId)) return;
+        var panel = make("div");
+        panel.id = panelId;
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-label", "Panel mod Valkrie");
+
+        var header = make("header", "lg-header");
+        header.appendChild(make("div", "lg-brand", "VALKRIE MOD"));
+        var minimize = make("button", "lg-icon", "−");
+        minimize.id = minimizeButtonId;
+        minimize.type = "button";
+        minimize.setAttribute("aria-label", "Minimalkan panel");
+        bindPress(minimize, function() {
+            setMinimized(panel, !minimized);
+            centerPanel(panel);
+        });
+        var close = make("button", "lg-icon", "×");
+        close.type = "button";
+        close.setAttribute("aria-label", "Tutup panel");
+        bindPress(close, function() { closePanel(panel); });
+        header.appendChild(minimize);
+        header.appendChild(close);
+
+        var tabs = make("nav", "lg-tabs");
+        tabs.setAttribute("aria-label", "Bagian panel");
+        ["Beranda", "Main", "Pengaturan", "Tentang"].forEach(function(page) {
+            var tab = make("button", "lg-tab", page);
+            tab.type = "button";
+            tab.setAttribute("aria-selected", "false");
+            bindPress(tab, function() { renderPage(page); });
+            tabs.appendChild(tab);
+        });
+        var content = make("main", "lg-content");
+        content.id = "valkrie-mod-content";
+
+        panel.appendChild(header);
+        panel.appendChild(tabs);
+        panel.appendChild(content);
+        document.body.appendChild(panel);
+        renderPage(activePage);
+    }
+
     function createControls() {
-        if (document.getElementById(buttonId) && document.getElementById(panelId)) {
+        installStyle();
+        var button = document.getElementById(buttonId);
+        if (button) {
+            createPanel();
             setVisible(true);
             return;
         }
 
-        var button = document.createElement("button");
+        button = make("button", "", "V");
         button.id = buttonId;
         button.type = "button";
-        button.textContent = "V";
-        button.setAttribute("aria-label", "Buka menu mod Valkrie");
+        button.setAttribute("aria-label", "Buka panel mod Valkrie");
         button.setAttribute("aria-expanded", "false");
         bindPress(button, function() {
             menuOpen = !menuOpen;
+            if (menuOpen) {
+                createPanel();
+                if (minimized) {
+                    var panel = document.getElementById(panelId);
+                    if (panel) setMinimized(panel, false);
+                }
+            }
             setVisible(true);
         });
-        button.style.position = "fixed";
-        button.style.left = "calc(7.6vw + 28px)";
-        button.style.top = "calc(50vh - 28px)";
-        button.style.zIndex = "2147483000";
-        button.style.boxSizing = "border-box";
-        button.style.width = "56px";
-        button.style.height = "56px";
-        button.style.padding = "0";
-        button.style.border = "1px solid rgba(225, 242, 255, 0.48)";
-        button.style.borderRadius = "15px";
-        button.style.background = "rgba(19, 29, 48, 0.88)";
-        button.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.28)";
-        button.style.color = "#c9efff";
-        button.style.font = "bold 24px Arial, sans-serif";
-        button.style.textAlign = "center";
-        button.style.cursor = "pointer";
-        button.style.touchAction = "manipulation";
-
-        var panel = document.createElement("div");
-        panel.id = panelId;
-        panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", "Menu mod Valkrie");
-        panel.style.position = "fixed";
-        panel.style.left = "8px";
-        panel.style.top = "8px";
-        panel.style.zIndex = "2147482999";
-        panel.style.boxSizing = "border-box";
-        panel.style.width = "360px";
-        panel.style.maxWidth = "calc(100vw - 24px)";
-        panel.style.padding = "18px";
-        panel.style.border = "1px solid rgba(224, 242, 255, 0.32)";
-        panel.style.borderRadius = "20px";
-        panel.style.background = "linear-gradient(145deg, rgba(39, 54, 78, 0.80), rgba(13, 20, 35, 0.73))";
-        panel.style.boxShadow = "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 22px 58px rgba(0, 0, 0, 0.46)";
-        panel.style.color = "#f4f8ff";
-        panel.style.font = "16px Arial, sans-serif";
-        panel.style.display = "none";
-
-        var title = document.createElement("div");
-        title.textContent = "Valkrie";
-        title.style.margin = "0 0 4px 0";
-        title.style.font = "bold 24px Arial, sans-serif";
-        title.style.textAlign = "center";
-        title.style.letterSpacing = "0.5px";
-        panel.appendChild(title);
-
-        var subtitle = document.createElement("div");
-        subtitle.textContent = "PANEL MOD";
-        subtitle.style.margin = "0 0 16px 0";
-        subtitle.style.color = "#9eddf4";
-        subtitle.style.font = "bold 11px Arial, sans-serif";
-        subtitle.style.letterSpacing = "2px";
-        subtitle.style.textAlign = "center";
-        panel.appendChild(subtitle);
-
-        panel.appendChild(makeButton("+1000 Uang", function() {
-            addVariable(1, 1000);
-        }));
-        panel.appendChild(makeButton("+100 Stamina", function() {
-            addVariable(3, 100);
-        }));
-        panel.appendChild(makeButton("+100 Poin Hidup", function() {
-            addVariable(7, 100);
-        }));
-        panel.appendChild(makeButton("Tutup", function() {
-            menuOpen = false;
-            setVisible(true);
-        }));
-
-        document.body.appendChild(panel);
         document.body.appendChild(button);
+        createPanel();
         setVisible(true);
     }
 
@@ -217,9 +304,7 @@
     var _Scene_Map_update = Scene_Map.prototype.update;
     Scene_Map.prototype.update = function() {
         _Scene_Map_update.call(this);
-        if (!document.getElementById(buttonId)) {
-            return;
-        }
+        if (!document.getElementById(buttonId)) return;
         var busy = !!(window.$gameMessage && $gameMessage.isBusy());
         if (busy !== hiddenForMessage) {
             hiddenForMessage = busy;
@@ -245,8 +330,6 @@
 
     window.addEventListener("resize", function() {
         var panel = document.getElementById(panelId);
-        if (panel && menuOpen && panel.style.display !== "none") {
-            centerPanel(panel);
-        }
+        if (panel && menuOpen && panel.style.display !== "none") centerPanel(panel);
     });
 })();
